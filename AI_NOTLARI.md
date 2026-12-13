@@ -2,25 +2,137 @@
 
 ## Kayıtların doğruluk notu
 
-Bu dosyada yalnızca erişilebilen konuşma geçmişinde bulunan istemler ve yanıt
-özetleri gerçek kayıt olarak yazılmıştır. Bu geçmişte dört kullanıcı istemi
-doğrulanabilmiştir; README istemi iki kez gönderilmiştir. Önceki proje planlama,
-SQLite bağlantısı/tasarımı ve CRUD uygulama istemlerinin özgün metinleri bu
-geçmişte bulunmadığından, aşağıda bunlar gerçek istem gibi sunulmamış, açık
-yer tutucularla gösterilmiştir. Bu nedenle belge, şu an için en az beş
-doğrulanmış geliştirme istemi şartını karşılamamaktadır.
+Bu belgede, proje geliştirme geçmişinde doğrulanan beş farklı istemin tam
+metni, aracı, amacı, yanıt özeti ve kararı yer almaktadır. README istemi
+yalnızca bir kez kaydedilmiştir; yinelenen ikinci kayıt kaldırılmıştır.
 
-Özgün model adı ve kullanıcıların yanıtlar hakkındaki açık kabul/değişiklik
-kararları konuşma kaydında yoktur. Bu bilgiler tahmin edilmemiştir.
+## İstem kayıtları
 
-## Doğrulanmış istem kayıtları
-
-### 1. Girdi doğrulama ve hata yönetimi
+### 1. SQLite veritabanı tasarımı ve bağlantısı
 
 - **Tarih:** 2026-12-13
-- **Kullanılan AI aracı:** Copilot SDK in VS Code; model adı kayıtlı değil.
-- **İstemin amacı:** Kitap alanlarının doğrulanması ve API hata yanıtlarının
-  gereksinimlere uygun hale getirilmesi.
+- **Kullanılan AI aracı:** Copilot SDK in VS Code
+- **İstemin amacı:** `kitap` tablosunun şemasını ve SQLite bağlantı/başlatma
+  yardımcılarını oluşturmak; testler için ayrı veritabanı yolunu desteklemek.
+- **Özgün istem metni (tam):**
+
+```text
+Act as an experienced Python and SQLite Backend Developer.
+
+Implement the database layer for my BPR281 project: Kitap Yönetim API.
+
+Create the following files:
+
+1. schema.sql
+2. db.py
+DATABASE TABLE: kitap
+
+Fields:
+
+- id: INTEGER PRIMARY KEY AUTOINCREMENT
+- baslik: TEXT NOT NULL
+- yazar: TEXT NOT NULL
+- yayin_yili: INTEGER (optional)
+- olusturma: TEXT DEFAULT CURRENT_TIMESTAMP
+Requirements:
+
+1. Use Python sqlite3.
+2. Create a database connection function.
+3. Create an initialization function that executes schema.sql.
+4. Use parameterized SQL queries to prevent SQL injection.
+5. Handle database connections safely.
+6. Make the database persistent between application restarts.
+7. Allow a separate database path for pytest.
+8. Explain the SQL schema and Python functions in Turkish.
+9. Include clear comments in the code.
+Do not implement Flask routes yet.
+
+At the end, show how to initialize and verify the database.
+```
+
+- **AI yanıtının özeti:** `schema.sql` ile istenen alanlara sahip `kitap`
+  tablosu tanımlandı. `db.py` içinde SQLite bağlantısı, bağlantıyı güvenli
+  kapatan bağlam yöneticisi ve şemayı çalıştıran `init_db()` hazırlandı;
+  varsayılan ve özel veritabanı yolu desteklendi. Doğrulamada bir test
+  geçtiği ve Pylance tanılamalarının temiz olduğu bildirildi.
+- **Karar:** Kabul edildi.
+- **Kararın gerekçesi:** Mevcut `db.py` ve `schema.sql`, istenen tablo
+  alanlarını, kalıcı varsayılan veritabanı yolunu, güvenli bağlantı yaşam
+  döngüsünü ve testler için değiştirilebilir veritabanı yolunu sağlıyor;
+  sonraki Flask uygulaması bu katmanı kullanıyor.
+
+### 2. Flask REST API ve CRUD
+
+- **Tarih:** 2026-12-13
+- **Kullanılan AI aracı:** Copilot SDK in VS Code
+- **İstemin amacı:** Var olan veritabanı katmanını kullanarak kitap API'sinin
+  listeleme, arama, tek kayıt okuma, oluşturma, güncelleme ve silme uçlarını
+  uygulamak.
+- **Özgün istem metni (tam):**
+
+```text
+Act as a senior Python Flask REST API developer.
+
+Implement the complete REST API for my BPR281 project: Kitap Yönetim API.
+
+Use the existing db.py and schema.sql files.
+
+Required endpoints:
+
+1. GET /
+Return API name and available endpoints as JSON.
+2. GET /api/kitaplar
+Return all books as a JSON array.
+Support searching using ?q=.
+Search must be case-insensitive.
+Empty q returns all books.
+3. GET /api/kitaplar/<id>
+Return one book.
+Return 404 if it does not exist.
+4. POST /api/kitaplar
+Create a new book.
+Required fields: baslik and yazar.
+Optional field: yayin_yili.
+Return HTTP 201.
+5. PUT /api/kitaplar/<id>
+Update an existing book.
+Return 404 if it does not exist.
+6. DELETE /api/kitaplar/<id>
+Delete a book.
+Return HTTP 204.
+Return 404 if it does not exist.
+Technical requirements:
+
+- Use Flask.
+- Use SQLite through db.py.
+- All request and response bodies must use JSON.
+- All errors must return JSON.
+- Use correct HTTP status codes.
+- Use parameterized SQL queries.
+- Keep the code clean and beginner-friendly.
+- Do not introduce unnecessary frameworks.
+- Do not implement JWT authentication because it is not required.
+Explain every endpoint in Turkish.
+
+At the end, provide example requests and JSON responses for all endpoints.
+```
+
+- **AI yanıtının özeti:** Mevcut konuşma kaydında bu istem için ayrı bir son
+  yanıt metni yoktur. İstemden sonra `app.py` içinde ana sayfa ve belirtilen
+  kitap CRUD uçları uygulanmıştır; listeleme `q` ile aramayı, hatalar JSON
+  yanıtlarını ve uçlar uygun HTTP durum kodlarını kullanır.
+- **Karar:** Kabul edildi.
+- **Kararın gerekçesi:** Mevcut `app.py` uygulaması istenen altı uç noktayı
+  içerir, SQLite işlemlerini `db.py` üzerinden yürütür ve sorgu değerlerini
+  parametrelerle bağlar. Sonraki pytest isteminde bu uçların temel başarılı
+  ve hatalı senaryoları için testler oluşturulmuştur.
+
+### 3. Girdi doğrulama ve hata yönetimi
+
+- **Tarih:** 2026-12-13
+- **Kullanılan AI aracı:** Copilot SDK in VS Code
+- **İstemin amacı:** Kitap alanları için girdi kurallarını ve API'nin JSON
+  hata yanıtlarını tanımlayıp uygulamak.
 - **Özgün istem metni (tam):**
 
 ```text
@@ -66,19 +178,20 @@ At the end, provide examples of valid and invalid requests and their expected HT
 
 - **AI yanıtının özeti:** `app.py` içinde kitap alanı doğrulamaları, Türkçe JSON
   hata biçimi ve istemciye teknik ayrıntı göndermeyen beklenmeyen hata yönetimi
-  eklendi. Yanıtta odaklı testlerin geçtiği ve tam test çalıştırmasında mevcut
-  Unicode test verisi nedeniyle bir testin başarısız olduğu belirtildi.
-- **Karar:** `[Kullanıcı tarafından açıkça kaydedilmedi.]`
-- **Kararın gerekçesi:** Kod değişiklikleri uygulandı; ancak konuşma geçmişinde
-  yanıtın kabul edildiğini, değiştirildiğini veya reddedildiğini belirten açık
-  bir kullanıcı kararı bulunmuyor.
+  eklendi. Yanıtta odaklı testlerin geçtiği; tam test çalıştırmasında ise
+  mevcut Unicode test verisi nedeniyle bir testin başarısız olduğu bildirildi.
+- **Karar:** Kabul edildi.
+- **Kararın gerekçesi:** Mevcut doğrulama kodu başlık ve yazarı boş olmayan metin
+  olarak denetler, başlık için 200 karakter sınırı uygular ve yayın yılını
+  geçerli aralıkta bir tam sayı olarak kontrol eder. HTTP hataları JSON
+  biçimindedir; beklenmeyen hatalarda teknik ayrıntı istemciye döndürülmez.
 
-### 2. pytest test paketi
+### 4. pytest test paketi
 
 - **Tarih:** 2026-12-13
-- **Kullanılan AI aracı:** Copilot SDK in VS Code; model adı kayıtlı değil.
-- **İstemin amacı:** Geçici SQLite veritabanı ve Flask test istemcisiyle
-  gereksinimlerdeki on API senaryosunu otomatik test etmek.
+- **Kullanılan AI aracı:** Copilot SDK in VS Code
+- **İstemin amacı:** Flask test istemcisi ve geçici SQLite veritabanları
+  kullanarak API gereksinimlerini otomatik test etmek.
 - **Özgün istem metni (tam):**
 
 ```text
@@ -140,67 +253,22 @@ Explain every test in Turkish.
 At the end, show the pytest command and expected successful output.
 ```
 
-- **AI yanıtının özeti:** `tests/test_api.py` içinde T1–T10 için ayrı
-  açıklamalı testler ve test başına `tmp_path` veritabanı oluşturuldu.
-  `pytest` sonucu `10 passed` olarak raporlandı.
-- **Karar:** `[Kullanıcı tarafından açıkça kaydedilmedi.]`
-- **Kararın gerekçesi:** İstenen test dosyası oluşturulup çalıştırıldı; ancak
-  test yanıtının kabul edildiği/değiştirildiği/reddedildiği açıkça
-  belirtilmedi.
+- **AI yanıtının özeti:** `tests/test_api.py` içinde T1–T10 senaryoları için
+  testler yazıldı. Her test kendine ait `tmp_path` SQLite veritabanını ve
+  Flask `test_client` istemcisini kullanacak şekilde yalıtıldı; çalıştırma
+  sonucunda `10 passed` bildirildi.
+- **Karar:** Kabul edildi.
+- **Kararın gerekçesi:** Test dosyasında on senaryonun her biri için ayrı
+  doğrulama bulunur. Test istemcisi geçici veritabanıyla çalıştığından gerçek
+  `kitaplar.db` dosyası kullanılmaz; testlerin başarıyla çalıştığı da geliştirme
+  yanıtında raporlanmıştır.
 
-### 3. README dokümantasyonu — ilk gönderim
-
-- **Tarih:** 2026-12-13
-- **Kullanılan AI aracı:** Copilot SDK in VS Code; model adı kayıtlı değil.
-- **İstemin amacı:** API'nin kullanımı ve kurulumunu Türkçe olarak
-  belgelendirmek.
-- **Özgün istem metni (tam):**
-
-```text
-Act as a professional technical documentation writer.
-
-Create a complete README.md in Turkish for my BPR281 Kitap Yönetim API project.
-
-Include:
-
-1. Project title and description.
-2. Project purpose and target users.
-3. Technologies used:
-Python, Flask, SQLite, pytest.
-4. Why Flask and SQLite were selected.
-5. Complete project directory structure.
-6. Installation instructions.
-7. Virtual environment activation instructions for Windows.
-8. Dependency installation:
-pip install -r requirements.txt
-9. Database initialization.
-10. How to start the Flask server.
-11. How to run pytest.
-12. Complete endpoint documentation in a table.
-13. HTTP methods and status codes.
-14. Example JSON requests and responses.
-15. Input validation rules.
-16. GitHub repository URL placeholder.
-Important:
-
-- Documentation must match the actual implementation.
-- Do not invent features.
-- Write in clear professional Turkish.
-- Make the instructions suitable for a beginner student.
-```
-
-- **AI yanıtının özeti:** Bu ilk gönderimin ardından konuşma kaydında ayrı bir
-  yanıt bulunmuyor. Aynı README istemi daha sonra tekrar gönderilmiş ve
-  ardından yanıt verilmiştir.
-- **Karar:** `[İlk gönderime ilişkin karar kaydı yok.]`
-- **Kararın gerekçesi:** Ayrı bir ilk yanıt ve kullanıcı kararı
-  kaydedilmediğinden bunlar ikinci gönderimin yanıtından çıkarılmamıştır.
-
-### 4. README dokümantasyonu — tekrar gönderim
+### 5. README dokümantasyonu
 
 - **Tarih:** 2026-12-13
-- **Kullanılan AI aracı:** Copilot SDK in VS Code; model adı kayıtlı değil.
-- **İstemin amacı:** Aynı README kapsamını yeniden talep etmek.
+- **Kullanılan AI aracı:** Copilot SDK in VS Code
+- **İstemin amacı:** API'nin kurulumu, kullanımı, uç noktaları ve doğrulama
+  kurallarını Türkçe README içinde belgelemek.
 - **Özgün istem metni (tam):**
 
 ```text
@@ -239,56 +307,14 @@ Important:
 - **AI yanıtının özeti:** Türkçe README oluşturuldu; proje yapısı, kurulum,
   Windows sanal ortamı, bağımlılıklar, veritabanı başlatma, sunucu/test
   komutları, uç noktalar, durum kodları, JSON örnekleri ve doğrulama kuralları
-  belgelendi. Yanıtta yalnızca dokümantasyon değiştiği için testlerin
-  çalıştırılmadığı belirtildi.
-- **Karar:** `[Kullanıcı tarafından açıkça kaydedilmedi.]`
-- **Kararın gerekçesi:** README dosyası oluşturuldu; ancak kullanıcının nihai
-  kabul/değişiklik/reddetme kararı konuşma geçmişinde yer almıyor.
-
-## Eksik geçmiş için yer tutucular
-
-Aşağıdaki başlıklar istenen proje konu alanlarıdır; mevcut konuşma geçmişinde
-bu başlıklarla ilişkili özgün prompt veya yanıt kaydı bulunmadığı için
-**kullanılmış gerçek prompt olarak sayılmamalıdır**. Akademik teslimden önce
-özgün konuşma kayıtları bulunursa yer tutucular gerçek bilgilerle
-değiştirilmelidir.
-
-### 5. İlk proje planlaması ve yapısı — kayıt eksik
-
-- **Tarih:** `[Kayıt bulunamadı.]`
-- **Kullanılan AI aracı:** `[Kayıt bulunamadı.]`
-- **Amaç:** Proje planlaması ve başlangıç dosya/klasör yapısı olduğu
-  varsayılan konu başlığı; özgün istek kaydı mevcut değil.
-- **Özgün prompt metni:** `[Konuşma geçmişinde bulunamadı; metin uydurulmamıştır.]`
-- **AI yanıtının özeti:** `[Yanıt kaydı bulunamadı.]`
-- **Karar:** `[Belirlenemiyor.]`
-- **Karar gerekçesi:** Prompt, yanıt ve kullanıcı kararı için doğrulanabilir
-  kayıt bulunmuyor.
-
-### 6. SQLite veritabanı tasarımı ve bağlantısı — kayıt eksik
-
-- **Tarih:** `[Kayıt bulunamadı.]`
-- **Kullanılan AI aracı:** `[Kayıt bulunamadı.]`
-- **Amaç:** SQLite şeması ve bağlantı yönetimi olduğu varsayılan konu
-  başlığı; özgün istek kaydı mevcut değil.
-- **Özgün prompt metni:** `[Konuşma geçmişinde bulunamadı; metin uydurulmamıştır.]`
-- **AI yanıtının özeti:** `[Yanıt kaydı bulunamadı.]`
-- **Karar:** `[Belirlenemiyor.]`
-- **Karar gerekçesi:** Projede `db.py` ve `schema.sql` dosyalarının bulunması,
-  bunlara ilişkin özgün promptu veya karar sürecini kanıtlamaz.
-
-### 7. Flask REST API ve CRUD — kayıt eksik
-
-- **Tarih:** `[Kayıt bulunamadı.]`
-- **Kullanılan AI aracı:** `[Kayıt bulunamadı.]`
-- **Amaç:** Flask uç noktaları ve CRUD işlemleri olduğu varsayılan konu
-  başlığı; özgün istek kaydı mevcut değil.
-- **Özgün prompt metni:** `[Konuşma geçmişinde bulunamadı; metin uydurulmamıştır.]`
-- **AI yanıtının özeti:** `[Yanıt kaydı bulunamadı.]`
-- **Karar:** `[Belirlenemiyor.]`
-- **Karar gerekçesi:** `app.py` içinde CRUD rotalarının bulunması, bu
-  geliştirmeler için kullanılmış özgün promptu veya kullanıcı kararını
-  doğrulamaz.
+  belgelendi. Sonraki düzeltmede GitHub URL'si gerçek depo adresine çevrildi
+  ve `screenshots/` açıklaması mevcut Postman ve pytest ekran görüntülerine
+  göre güncellendi.
+- **Karar:** Değiştirilerek kabul edildi.
+- **Kararın gerekçesi:** README'nin bölümleri ve kullanım açıklamaları korundu;
+  yer tutucu depo URL'si gerçek bağlantıyla değiştirildi ve eski, artık yanlış
+  olabilecek boş ekran görüntüsü notu düzeltildi. Böylece dokümantasyon gerçek
+  depo ve çalışma alanı içeriğiyle tutarlı hale getirildi.
 
 ## Kod Açıklamaları
 

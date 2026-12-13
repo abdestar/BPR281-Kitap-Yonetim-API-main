@@ -49,7 +49,8 @@ BPR281-Kitap-Yonetim-API/
 ```
 
 `kitaplar.db`, `venv/`, `__pycache__/` ve `.pyc` dosyaları `.gitignore`
-kuralları nedeniyle Git'e eklenmez. `screenshots/` klasörü şu anda boş olabilir.
+kuralları nedeniyle Git'e eklenmez. Postman ve pytest ekran görüntüleri
+`screenshots/` klasöründe bulunmaktadır.
 
 ## Kurulum
 
@@ -271,8 +272,5 @@ alan değerleri `400` döndürür.
 Projenin GitHub adresi:
 
 ```text
-https://github.com/<KULLANICI_ADI>/<DEPO_ADI>
+https://github.com/abdestar/BPR281-Kitap-Yonetim-API-main
 ```
-
-`<KULLANICI_ADI>` ve `<DEPO_ADI>` bölümlerini kendi GitHub kullanıcı adınız ve
-depo adınızla değiştirin.
