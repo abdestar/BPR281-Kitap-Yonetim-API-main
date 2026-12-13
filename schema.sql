@@ -1,0 +1,1 @@
+-- Veritabanı şeması sonraki geliştirme aşamalarında eklenecektir.
