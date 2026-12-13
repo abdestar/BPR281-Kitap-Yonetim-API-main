@@ -1,5 +1,6 @@
 """Flask REST API for the Kitap Yönetim project."""
 
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -34,7 +35,7 @@ def _validated_book_fields(
     *,
     require_title_and_author: bool,
 ) -> dict[str, Any]:
-    """Validate supported book fields and return normalized values."""
+    """Kitap alanlarını doğrular; PUT isteğinde zorunlu alanları şart koşmaz."""
     unsupported_fields = set(data) - BOOK_FIELDS
     if unsupported_fields:
         names = ", ".join(sorted(unsupported_fields))
@@ -46,20 +47,33 @@ def _validated_book_fields(
             names = ", ".join(sorted(missing_fields))
             abort(400, description=f"Gerekli alanlar eksik: {names}.")
 
-    fields = {}
+    fields: dict[str, Any] = {}
     for field in ("baslik", "yazar"):
         if field in data:
             value = data[field]
             if not isinstance(value, str) or not value.strip():
                 abort(400, description=f"{field} boş olmayan bir metin olmalıdır.")
-            fields[field] = value.strip()
+            normalized_value = value.strip()
+            # Başlık uzunluğu, baştaki ve sondaki boşluklar temizlendikten sonra ölçülür.
+            if field == "baslik" and len(normalized_value) > 200:
+                abort(400, description="baslik en fazla 200 karakter olabilir.")
+            fields[field] = normalized_value
 
     if "yayin_yili" in data:
         year = data["yayin_yili"]
-        if year is not None and (
-            not isinstance(year, int) or isinstance(year, bool)
+        # bool, Python'da int alt türü olsa da yayın yılı olarak kabul edilmez.
+        if (
+            not isinstance(year, int)
+            or isinstance(year, bool)
+            or not 1450 <= year <= date.today().year
         ):
-            abort(400, description="yayin_yili bir tam sayı veya null olmalıdır.")
+            abort(
+                400,
+                description=(
+                    f"yayin_yili 1450 ile {date.today().year} arasında "
+                    "bir tam sayı olmalıdır."
+                ),
+            )
         fields["yayin_yili"] = year
     elif require_title_and_author:
         fields["yayin_yili"] = None
@@ -85,7 +99,13 @@ def create_app(database_path: str | Path | None = None) -> Flask:
             message = "Bu HTTP yöntemi bu adres için desteklenmiyor."
         elif error.code is not None and error.code >= 500:
             message = "Sunucu hatası."
-        return jsonify({"error": message}), error.code or 500
+        return jsonify({"hata": message}), error.code or 500
+
+    @app.errorhandler(Exception)
+    def handle_unexpected_error(error: Exception) -> tuple[Response, int]:
+        """Log unexpected failures while returning no internal details to clients."""
+        app.logger.exception("Beklenmeyen bir sunucu hatası oluştu.")
+        return jsonify({"hata": "Beklenmeyen bir sunucu hatası oluştu."}), 500
 
     @app.get("/")
     def index() -> Response:

@@ -1,5 +1,7 @@
 """SQLite veritabanı ve REST API testleri."""
 
+from datetime import date
+
 import pytest
 
 from app import create_app
@@ -82,7 +84,7 @@ def test_create_and_json_errors_are_returned_as_json(client):
     missing_fields = client.post("/api/kitaplar", json={"baslik": "Eksik"})
     assert missing_fields.status_code == 400
     assert missing_fields.is_json
-    assert "error" in missing_fields.json
+    assert set(missing_fields.json) == {"hata"}
 
     malformed_json = client.post(
         "/api/kitaplar",
@@ -91,14 +93,91 @@ def test_create_and_json_errors_are_returned_as_json(client):
     )
     assert malformed_json.status_code == 400
     assert malformed_json.is_json
+    assert set(malformed_json.json) == {"hata"}
 
     missing_book = client.get("/api/kitaplar/999")
     assert missing_book.status_code == 404
     assert missing_book.is_json
+    assert set(missing_book.json) == {"hata"}
 
     missing_route = client.get("/this-route-does-not-exist")
     assert missing_route.status_code == 404
     assert missing_route.is_json
+    assert set(missing_route.json) == {"hata"}
+
+    unsupported_method = client.patch("/api/kitaplar")
+    assert unsupported_method.status_code == 405
+    assert unsupported_method.is_json
+    assert set(unsupported_method.json) == {"hata"}
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"baslik": "", "yazar": "Yazar"},
+        {"baslik": "  ", "yazar": "Yazar"},
+        {"baslik": "x" * 201, "yazar": "Yazar"},
+        {"baslik": "Başlık", "yazar": ""},
+        {"baslik": "Başlık", "yazar": 12},
+        {"baslik": "Başlık", "yazar": "Yazar", "yayin_yili": "2000"},
+        {"baslik": "Başlık", "yazar": "Yazar", "yayin_yili": None},
+        {"baslik": "Başlık", "yazar": "Yazar", "yayin_yili": True},
+        {"baslik": "Başlık", "yazar": "Yazar", "yayin_yili": 1449},
+        {
+            "baslik": "Başlık",
+            "yazar": "Yazar",
+            "yayin_yili": date.today().year + 1,
+        },
+    ],
+)
+def test_invalid_book_values_return_400_with_turkish_error_shape(client, payload):
+    response = client.post("/api/kitaplar", json=payload)
+
+    assert response.status_code == 400
+    assert response.is_json
+    assert set(response.json) == {"hata"}
+    assert response.json["hata"]
+
+
+def test_title_length_and_year_boundaries_are_accepted(client):
+    oldest_year = client.post(
+        "/api/kitaplar",
+        json={"baslik": "x" * 200, "yazar": "Yazar", "yayin_yili": 1450},
+    )
+    current_year = client.post(
+        "/api/kitaplar",
+        json={
+            "baslik": "Güncel",
+            "yazar": "Yazar",
+            "yayin_yili": date.today().year,
+        },
+    )
+    optional_year = client.post(
+        "/api/kitaplar",
+        json={"baslik": "Yıl belirtilmedi", "yazar": "Yazar"},
+    )
+
+    assert oldest_year.status_code == 201
+    assert len(oldest_year.json["baslik"]) == 200
+    assert oldest_year.json["yayin_yili"] == 1450
+    assert current_year.status_code == 201
+    assert optional_year.status_code == 201
+    assert optional_year.json["yayin_yili"] is None
+
+
+def test_unexpected_errors_are_sanitized_and_return_json(client):
+    client.application.config["PROPAGATE_EXCEPTIONS"] = False
+
+    @client.application.get("/test-unexpected-error")
+    def unexpected_error():
+        raise RuntimeError("sensitive database details")
+
+    response = client.get("/test-unexpected-error")
+
+    assert response.status_code == 500
+    assert response.is_json
+    assert set(response.json) == {"hata"}
+    assert "sensitive database details" not in response.get_data(as_text=True)
 
 
 def test_put_updates_fields_and_returns_json_for_missing_book(client):
